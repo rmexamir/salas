@@ -18,8 +18,9 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzPr6P54uH4gV_rQrss
 // کلید دسترسی اختیاری (باید با ACCESS_KEY در Code.gs یکی باشد)
 const ACCESS_KEY = "";
 // نسخه‌ی برنامه — با هر به‌روزرسانی این عدد بالا می‌رود و در صفحه‌ی ورود و پایین صفحه نمایش داده می‌شود.
-const APP_VERSION = "1.52";
+const APP_VERSION = "1.53";
 const CHANGELOG=[
+  {v:'1.53',items:['تغییر کلاس دانش‌آموز با انتقال کامل اطلاعات (حضور و غیاب، نمرات، انضباطی، مرخصی، آزمون‌ها، مشاوره و …) در بانک اطلاعات','تقویم آموزشی مدیر: نمایش «چند روز مانده به آزمون»','تقویم آموزشی مدیر: آزمون‌های هم‌روز در یک کلاس زرد و با هشدار تداخل نشان داده می‌شوند']},
   {v:'1.52',items:['نمودار تحلیل آزمون‌ها در صفحه‌ی اصلی مدیر: فیلتر پایه، رشته و کلاس، ستون‌ها از کم به زیاد و پراکندگی نمرات (فقط حاضرین)','نمره‌ی مستمر پیشنهادی در کارتابل مدیر (غیبت غیرموجه ۱ و تأخیر ۰٫۵ کسر می‌شود)','ثبت مرخصی: یک درخواست منتظر یا تأییدشده برای هر کد ملی در یک روز','سه نفر برتر گزارش‌ها همان محاسبه‌ی صفحه‌ی ورود را دارد','ویرایش حضور و غیاب: وضعیت قبلی دیگر کنار وضعیت جدید باقی نمی‌ماند','۵ درس اخیر با نمره‌ی ثبت‌شده (تاریخ شمسی) در صفحه‌ی ثبت نمرات']},
   {v:'1.45',items:['بهبود گرافیک ماژول‌ها: هوور نرم، گلوی رنگی، آیکن پویا']},
   {v:'1.44',items:['پشتیبان‌گیری کامل اطلاعات برای حالت آفلاین','تاریخچه‌ی نسخه‌ها در سامانه']},
@@ -437,6 +438,14 @@ a.tel{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;bord
 .mc-it .d{font-weight:800}
 .mc-it .t{color:var(--muted)}
 .mc-it.mc-past{opacity:.55}
+.mc-it .cd{display:inline-block;margin-inline-start:6px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--late-bg);color:var(--late);white-space:nowrap}
+.mc-it .cd.soon{background:var(--absent-bg);color:var(--absent)}
+.mc-it .cd.gone{background:var(--input);color:var(--muted);font-weight:600}
+.mc-it.mc-clash{background:#FFF1A8;border-color:#D9B600;border-inline-start-color:#B38600;color:#3D2F00}
+.mc-it.mc-clash .t,.mc-it.mc-clash .d,.mc-it.mc-clash .now-sub{color:#3D2F00}
+.mc-it.mc-clash .cd{background:#FFE066;color:#5C4400}
+.mc-it .clash-w{font-weight:800;font-size:12px;color:#7A5A00}
+.mc-it.mc-clash.mc-past{opacity:.8}
 .mc-del{position:absolute;top:4px;inset-inline-end:4px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--input);color:var(--muted);font-size:11px;line-height:1;padding:0}
 
 @media (display-mode:standalone){#installBtn,#gInstall,#iosHint{display:none!important}}
@@ -3004,7 +3013,7 @@ body[data-mod="s:dsc"] .dsc-t{border-radius:16px}
         <div class="lbl" style="margin-bottom:8px">تقویم کلاس‌ها — هر کلاس یک ستون</div>
         <div class="mg-bar"><select id="mcShow" aria-label="نمایش"><option value="future">از امروز به بعد</option><option value="all">همه‌ی سوابق</option></select><select id="mcFk" aria-label="نوع"><option value="">آزمون و تکلیف</option><option value="آزمون">فقط آزمون</option><option value="تکلیف">فقط تکلیف</option></select><button id="mcRef" class="btn" type="button">🔄 بازخوانی</button></div>
         <div class="mc-wrap"><div id="mcBoard" class="mc-board"></div></div>
-        <div class="now-sub" style="margin-top:8px">📝 آزمون (نوار قرمز) · 📚 تکلیف · موارد گذشته کم‌رنگ‌اند. با ✕ هر مورد حذف می‌شود.</div>
+        <div class="now-sub" style="margin-top:8px">📝 آزمون (نوار قرمز، با شمارش روزهای مانده) · 📚 تکلیف · موارد گذشته کم‌رنگ‌اند · 🟡 زرد: چند آزمون در یک کلاس و یک روز (تداخل). با ✕ هر مورد حذف می‌شود.</div>
       </div>
       </div>
       <div class="mg-sec" data-sec="stu" data-t="دانش‌آموزان" hidden>
@@ -5055,6 +5064,24 @@ function dirEdit(b, x, kind) {
     if (kind === 's' && v('status') !== (x.x || '')) loadRoster();   // فهرست حضور و غیاب و نمره به‌روز شود
   });
 }
+/* تغییر کلاس دانش‌آموز با انتقال کامل اطلاعات (نسخه‌ی ۱٫۵۳) */
+function dirMove(b, x) {
+  const cls = uniq(DIR.students.map(q => q.c).filter(Boolean)).filter(c => c !== x.c).sort((a, c) => a.localeCompare(c, 'fa'));
+  b.textContent = '';
+  b.append(el('div', 'now-sub', 'انتقال «' + x.n + '» از کلاس ' + x.c + ' به کلاس دیگر'));
+  if (!cls.length) { b.append(el('div', 'dir-miss', 'کلاس دیگری وجود ندارد؛ ابتدا کلاس تازه را بسازید.')); const bk = el('button', 'btn', 'بازگشت'); bk.type = 'button'; bk.addEventListener('click', renderDir); b.append(bk); return; }
+  const f = el('div', 'field'), lb = el('label', '', 'کلاس مقصد'), sl = el('select'); cls.forEach(c => { const o = el('option', '', c); o.value = c; sl.append(o); }); f.append(lb, sl); b.append(f);
+  b.append(el('div', 'now-sub', 'کد ملی، مشخصات، رمز و کد ورود دانش‌آموز می‌ماند و رشته مطابق کلاس مقصد می‌شود. سابقه‌ی حضور و غیاب، نمرات، انضباطی و پرورشی، مرخصی، غیبت موجه، آزمون‌های آزمایشی، مشاوره، آزمونک، فعالیت‌ها، پیامک‌ها و مراجعه‌ی اولیا هم به کلاس جدید منتقل می‌شود. برنامه‌ی هفتگی و تقویم آموزشی تابع کلاس‌اند و تغییر نمی‌کنند.'));
+  const row = el('div'), ok = el('button', 'send', 'انتقال به کلاس جدید'), no = el('button', 'btn', 'انصراف'); ok.type = no.type = 'button'; row.style.cssText = 'display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px'; row.append(ok, no); b.append(row);
+  no.addEventListener('click', renderDir);
+  ok.addEventListener('click', () => showModal({ icon:'warn', title:'تغییر کلاس', msg:'«' + x.n + '» از «' + x.c + '» به «' + sl.value + '» منتقل شود؟ سابقه‌ی او هم به کلاس جدید می‌رود.',
+    buttons:[{ text:'انتقال', primary:true, onClick:async () => {
+      ok.disabled = true; ok.textContent = 'در حال انتقال…';
+      const r = await send({ action:'stuMove', pin:MG.pin, key:ACCESS_KEY, oc:x.c, on:x.n, cls:sl.value });
+      ok.disabled = false; ok.textContent = 'انتقال به کلاس جدید';
+      if (r.net) return toast('اینترنت در دسترس نیست.'); if (r.status !== 'ok') return toast(/عملیات نامعتبر/.test(r.message || '') ? 'نسخه‌ی منتشرشده‌ی Code.gs قدیمی است؛ نسخه‌ی تازه را Deploy کنید.' : (r.message || 'انتقال انجام نشد.'));
+      toast('«' + x.n + '» به ' + sl.value + ' منتقل شد' + (r.moved ? ' | سابقه‌ی ' + fa(r.moved) + ' ردیف منتقل شد' : '')); await loadDir(); loadRoster(); if (typeof mgLoad === 'function') mgLoad(); } }, { text:'انصراف' }] }));
+}
 /* وضعیت تحصیلی دانش‌آموز؛ سه وضعیت آخر حضور و غیاب و نمره نمی‌گیرند */
 const STU_ST = [['', 'در حال تحصیل'], ['انتقال آمده', 'انتقال آمده'], ['انتقال رفته', 'انتقال رفته'], ['ترک تحصیل', 'ترک تحصیل'], ['وقفه تحصیلی', 'وقفه تحصیلی']];
 const stuOff = x => ['انتقال رفته', 'ترک تحصیل', 'وقفه تحصیلی'].includes(x.x || '');
@@ -5092,6 +5119,7 @@ function renderDir() {
       if (dirMissing(x).length) b.append(el('div', 'dir-miss', 'اطلاعات ناقص: ' + dirMissing(x).join('، ')));
       b.append(infoRow('کد ملی', x.id), telRow('پدر', x.fn, x.fp), telRow('مادر', x.mn, x.mp), telRow('دانش‌آموز', '', x.sp));
       { const eb = el('button', 'btn', '✏️ ویرایش مشخصات'); eb.type = 'button'; eb.addEventListener('click', () => dirEdit(b, x, 's')); b.append(eb); }
+      { const mb = el('button', 'btn', '🔀 تغییر کلاس'); mb.type = 'button'; mb.addEventListener('click', () => dirMove(b, x)); b.append(mb); }
       { const vb = el('button', 'btn', '👁 ورود به پنل این دانش‌آموز'); vb.type = 'button'; vb.addEventListener('click', () => viewStudent(x)); b.append(vb); }
       { const db = el('button', 'btn', '🗑 حذف دانش‌آموز'); db.type = 'button'; db.style.color = 'var(--absent)'; db.addEventListener('click', () => stuDelAsk(x)); b.append(db); }
       if (x.id) [['کارنامه (چاپ / PDF)', r => r.card ? printK(r.card) : printCard(r)], ['گزارش وضعیت برای اولیا (چاپ)', printCard]].forEach(([t, f]) => { const pb = el('button', 'btn', t); pb.type = 'button';
@@ -5393,14 +5421,11 @@ function stuNav(k) {
   if (stuLocked()) k = 'prof';           // تا تکمیل اطلاعات، سایر منوها بسته است
   else if (mockLocked()) k = 'mock';     // قفل آزمون‌های آزمایشی: فقط همین بخش باز است
   STU_K = k; modAfter('s:' + k); const nv = $('#stuNav'); nv.textContent = '';
-  (stuLocked() ? [['prof', '📝 تکمیل اطلاعات']] : []).concat([['dash', '📊 وضعیت من'], ['sch', 'برنامه هفتگی'], ['plan', '📖 برنامه مطالعه'], ['qz', '📝 آزمونک‌ها'], ['kar', 'کارنامه'], ['sug', '⭐ نمره‌ی مستمر پیشنهادی'], ['act', '⭐ فعالیت و تکالیف'], ['att', 'حضور و غیاب'], ['dsc', '⚖️ انضباط من'], ['avg', 'میانگین کلاس'], ['mock', 'آزمون‌های آزمایشی'], ['cal', 'تقویم آزمون و تکلیف'], ['leave', 'درخواست مرخصی'], ['vis', '👪 مراجعه‌ی اولیا'], ['don', '💚 کمک به مدرسه']].map(q => stuLocked() || (mockLocked() && q[0] !== 'mock') ? [q[0], '🔒 ' + q[1], 1] : q)).forEach(q => { const b = el('button', 'chip' + (k === q[0] ? ' on' : ''), q[1]); b.type = 'button'; b.dataset.k = q[0]; if (q[2]) { b.disabled = true; b.style.opacity = '.5'; } b.addEventListener('click', () => stuNav(q[0])); nv.append(b); }); qzBadge();
+  (stuLocked() ? [['prof', '📝 تکمیل اطلاعات']] : []).concat([['dash', '📊 وضعیت من'], ['sch', 'برنامه هفتگی'], ['plan', '📖 برنامه مطالعه'], ['qz', '📝 آزمونک‌ها'], ['kar', 'کارنامه'], ['act', '⭐ فعالیت و تکالیف'], ['att', 'حضور و غیاب'], ['dsc', '⚖️ انضباط من'], ['avg', 'میانگین کلاس'], ['mock', 'آزمون‌های آزمایشی'], ['cal', 'تقویم آزمون و تکلیف'], ['leave', 'درخواست مرخصی'], ['vis', '👪 مراجعه‌ی اولیا'], ['don', '💚 کمک به مدرسه']].map(q => stuLocked() || (mockLocked() && q[0] !== 'mock') ? [q[0], '🔒 ' + q[1], 1] : q)).forEach(q => { const b = el('button', 'chip' + (k === q[0] ? ' on' : ''), q[1]); b.type = 'button'; b.dataset.k = q[0]; if (q[2]) { b.disabled = true; b.style.opacity = '.5'; } b.addEventListener('click', () => stuNav(q[0])); nv.append(b); }); qzBadge();
   stuBanner(); remNotify();
   const sch = k === 'sch'; $('#p-sch').hidden = !sch; $('#stuBody').hidden = sch;
   if (sch) { Z.who = 'c:' + SD.cls; renderSch(); return; }
-  const box = $('#stuBody'); box.textContent = ''; ({ dash:stuDash, vis:stuVis, prof:stuProf, plan:stuPlan, qz:stuQz, kar:stuKar, sug:stuSug, act:stuAct, att:stuAtt, dsc:stuDsc, avg:stuAvg, mock:stuMock, cal:stuCal, leave:stuLeave, don:stuDon })[k](box);
-}
-function stuSug(box) {                   // پنل دانش‌آموز: نمره‌ی مستمر پیشنهادی خودش (فقط مشاهده)
-  box.append(sugMineCard());
+  const box = $('#stuBody'); box.textContent = ''; ({ dash:stuDash, vis:stuVis, prof:stuProf, plan:stuPlan, qz:stuQz, kar:stuKar, act:stuAct, att:stuAtt, dsc:stuDsc, avg:stuAvg, mock:stuMock, cal:stuCal, leave:stuLeave, don:stuDon })[k](box);
 }
 function stuKar(box) {
   const c1 = el('div', 'card'), c2 = el('div', 'card'); c1.append(el('div', 'lbl', SD.card && SD.card.rows ? 'کارنامه — مستمر نوبت اول تا امروز' : 'کارنامه — میانگین هر درس (از ۲۰)')); c2.append(el('div', 'lbl', 'نمره‌های هر آزمون'));
@@ -5418,7 +5443,7 @@ function stuKar(box) {
   const draw = () => { hold.textContent = ''; hold.append(trendSvg(SD.grades.filter(g => g.n != null && (!sel.value || g.c === sel.value)).sort(byDate))); };
   sel.addEventListener('change', draw); fd.append(sel); c3.append(fd, hold); draw();
   pr.type = 'button'; pr.style.width = '100%'; pr.addEventListener('click', () => SD.card && SD.card.rows ? printK(SD.card) : printCard(SD));
-  box.append(c1, pr, bc, c3, c2);
+  box.append(c1, sugMineCard(), pr, bc, c3, c2);
 }
 function stuAtt(box) {
   const a = SD.att, c = el('div', 'card'), g = el('div'); c.append(el('div', 'lbl', 'وضعیت حضور و غیاب'));
@@ -9735,6 +9760,12 @@ function abEdit(o, ds) {          // ویرایش (یا ثبت) حضور و غی
 /* ======================= مدیر: تقویم آموزشی همه‌ی کلاس‌ها (۶ ستون، مرتب بر اساس تاریخ برگزاری) ======================= */
 const MC = { list:[], init:false, pk:null, kind:'', show:'future', up:false, cu:false };
 const grRank = c => { const t = normT(c); return /دوازدهم/.test(t) ? 12 : /یازدهم/.test(t) ? 11 : /دهم/.test(t) ? 10 : 99; };   // دهم ← یازدهم ← دوازدهم
+const mcDayDiff = d => {            // فاصله‌ی روزِ تقویم تا امروز (مثبت = آینده)
+  const a = jParse(d), b = jParse(abToday()); if (!a || !b) return null;
+  const x = jGreg(a[0], a[1], a[2]), y = jGreg(b[0], b[1], b[2]);
+  return Math.round((Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) - Date.UTC(y.getFullYear(), y.getMonth(), y.getDate())) / 864e5);
+};
+const mcCountdown = n => n == null ? '' : n === 0 ? 'امروز' : n === 1 ? 'فردا' : n > 0 ? fa(n) + ' روز مانده' : fa(-n) + ' روز پیش';
 const mcClasses = () => uniq(allClasses().concat(SCH.map(r => r[0])).concat(MC.list.map(x => x.c))).sort((a, b) => grRank(a) - grRank(b) || a.localeCompare(b, 'fa'));
 function mcGrFill() {              // پایه ← کلاس ← روز ← زنگ ← درس (خودکار)
   const sel = $('#mcGr'), cur = sel.value, gs = uniq(mcClasses().map(gradeOfCls).filter(Boolean)); sel.textContent = '';
@@ -9790,12 +9821,16 @@ function mcRender() {
   if (!cls.length) { box.append(el('div', 'empty', 'کلاسی ثبت نشده است.')); return; }
   const l = MC.list.filter(x => (!MC.kind || x.k === MC.kind) && (MC.show === 'all' || en(x.d) >= today));
   cls.forEach(c => {
+    const clash = {}; MC.list.forEach(x => { if (x.k === 'آزمون' && normT(x.c) === normT(c)) { const k = en(x.d); clash[k] = (clash[k] || 0) + 1; } });   // آزمون‌های هم‌روز در یک کلاس
     const col = el('div', 'mc-col'), items = l.filter(x => normT(x.c) === normT(c)).sort((a, b) => en(a.d) < en(b.d) ? -1 : en(a.d) > en(b.d) ? 1 : (a.p || 0) - (b.p || 0));
     col.append(el('h4', '', c)); if (!items.length) col.append(el('div', 'mc-none', 'موردی نیست'));
     items.forEach(x => {
-      const it = el('div', 'mc-it ' + (x.k === 'آزمون' ? 'ex' : 'hw') + (en(x.d) < today ? ' mc-past' : '')), dl = el('button', 'mc-del', '✕'); dl.type = 'button'; dl.title = 'حذف'; dl.setAttribute('aria-label', 'حذف');
+      const isEx = x.k === 'آزمون', nClash = isEx ? (clash[en(x.d)] || 0) : 0, it = el('div', 'mc-it ' + (isEx ? 'ex' : 'hw') + (en(x.d) < today ? ' mc-past' : '') + (nClash > 1 ? ' mc-clash' : '')), dl = el('button', 'mc-del', '✕'); dl.type = 'button'; dl.title = 'حذف'; dl.setAttribute('aria-label', 'حذف');
       const ed = el('button', 'mc-ed', '✎'); ed.type = 'button'; ed.title = 'ویرایش'; ed.setAttribute('aria-label', 'ویرایش'); ed.addEventListener('click', () => calEditDlg(x, { teacher:'', pin:MG.pin }, mcLoad));
-      it.append(el('div', 'd', (x.k === 'آزمون' ? '📝 ' : '📚 ') + fa(x.d)), el('div', '', x.s + (x.p ? ' | زنگ ' + fa(x.p) : '')), el('div', 't', x.t), dl, ed);
+      const dd = el('div', 'd', (isEx ? '📝 ' : '📚 ') + fa(x.d));
+      if (isEx) { const n = mcDayDiff(x.d); if (n != null) dd.append(el('span', 'cd' + (n < 0 ? ' gone' : n <= 2 ? ' soon' : ''), mcCountdown(n))); }
+      it.append(dd, el('div', '', x.s + (x.p ? ' | زنگ ' + fa(x.p) : '')), el('div', 't', x.t), dl, ed);
+      if (nClash > 1) it.append(el('div', 'clash-w', '⚠️ تداخل: ' + fa(nClash) + ' آزمون در همین روز'));
       dl.addEventListener('click', () => showModal({ icon:'warn', title:'حذف از تقویم آموزشی', msg:x.k + ' «' + x.t + '» کلاس ' + x.c + ' (' + fa(x.d) + ') حذف شود؟',
         buttons:[{ text:'حذف', primary:true, onClick:async () => { const q = await send({ action:'calDel', teacher:'', pin:MG.pin, date:x.d, cls:x.c, course:x.s, title:x.t, key:ACCESS_KEY }); toast(q.status === 'ok' ? 'حذف شد' : (q.message || 'حذف نشد')); mcLoad(); } }, { text:'انصراف' }] }));
       if (x.pend) {
