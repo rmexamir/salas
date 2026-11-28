@@ -18,8 +18,10 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzPr6P54uH4gV_rQrss
 // کلید دسترسی اختیاری (باید با ACCESS_KEY در Code.gs یکی باشد)
 const ACCESS_KEY = "";
 // نسخه‌ی برنامه — با هر به‌روزرسانی این عدد بالا می‌رود و در صفحه‌ی ورود و پایین صفحه نمایش داده می‌شود.
-const APP_VERSION = "1.53";
+const APP_VERSION = "1.55";
 const CHANGELOG=[
+  {v:'1.55',items:['بستن ورود در تاریخ مشخص: پس از آن فقط مدیر وارد می‌شود و دیگران پیام انتقال به سایت جدید را می‌بینند','تنظیم تاریخ، نشانی سایت جدید و پیام در بخش اطلاعیه‌ها']},
+  {v:'1.54',items:['اطلاعیه‌ی «بسته شدن برنامه و انتقال به سایت جدید» با قالب آماده در پنل مدیر؛ نمایش در صفحه‌ی ورود با لینک قابل لمس']},
   {v:'1.53',items:['تغییر کلاس دانش‌آموز با انتقال کامل اطلاعات (حضور و غیاب، نمرات، انضباطی، مرخصی، آزمون‌ها، مشاوره و …) در بانک اطلاعات','تقویم آموزشی مدیر: نمایش «چند روز مانده به آزمون»','تقویم آموزشی مدیر: آزمون‌های هم‌روز در یک کلاس زرد و با هشدار تداخل نشان داده می‌شوند']},
   {v:'1.52',items:['نمودار تحلیل آزمون‌ها در صفحه‌ی اصلی مدیر: فیلتر پایه، رشته و کلاس، ستون‌ها از کم به زیاد و پراکندگی نمرات (فقط حاضرین)','نمره‌ی مستمر پیشنهادی در کارتابل مدیر (غیبت غیرموجه ۱ و تأخیر ۰٫۵ کسر می‌شود)','ثبت مرخصی: یک درخواست منتظر یا تأییدشده برای هر کد ملی در یک روز','سه نفر برتر گزارش‌ها همان محاسبه‌ی صفحه‌ی ورود را دارد','ویرایش حضور و غیاب: وضعیت قبلی دیگر کنار وضعیت جدید باقی نمی‌ماند','۵ درس اخیر با نمره‌ی ثبت‌شده (تاریخ شمسی) در صفحه‌ی ثبت نمرات']},
   {v:'1.45',items:['بهبود گرافیک ماژول‌ها: هوور نرم، گلوی رنگی، آیکن پویا']},
@@ -3191,8 +3193,19 @@ body[data-mod="s:dsc"] .dsc-t{border-radius:16px}
       </div>
       <div class="mg-sec" data-sec="ntc" data-t="اطلاعیه‌ها" hidden>
       <div class="mg-sec-d">اطلاعیه‌ی متنی یا تصویری که پیش از ورود، در صفحه‌ی ورود سامانه برای همه دیده می‌شود. سطح اهمیت رنگ و حال‌وهوای کارت را تعیین می‌کند و اطلاعیه‌های مهم‌تر بالاتر می‌آیند. محتوا عمومی است؛ نام و اطلاعات شخصی دانش‌آموزان را در آن ننویسید.</div>
+      <div class="card" id="cloCard">
+        <div class="lbl" style="margin-bottom:8px">⛔ بستن برنامه در تاریخ مشخص</div>
+        <label class="ntc-on"><input type="checkbox" id="cloOn"> بسته شدن برنامه فعال باشد</label>
+        <div class="field"><label for="cloD">تاریخ بسته شدن (از این روز ورود دانش‌آموز، دبیر و مشاور بسته می‌شود)</label><input id="cloD" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۴۰۵/۰۹/۱۵" style="direction:ltr;text-align:center"></div>
+        <div class="field"><label for="cloU">نشانی سایت جدید</label><input id="cloU" type="text" inputmode="url" autocomplete="off" placeholder="https://example.ir" style="direction:ltr;text-align:left"></div>
+        <div class="field"><label for="cloM">پیام (خالی = متن پیش‌فرض)</label><textarea id="cloM" rows="3" maxlength="400" placeholder="مثلاً: از این پس برای ثبت نمرات و حضور و غیاب از سایت جدید استفاده کنید."></textarea></div>
+        <div class="now-sub" id="cloSt" style="margin-bottom:6px"></div>
+        <button id="cloSave" class="send" type="button">💾 ذخیره‌ی تنظیم بسته شدن</button>
+        <div class="now-sub" style="margin-top:6px">از هنگام روشن شدن، پیام در صفحه‌ی ورود نمایش داده می‌شود. مدیر همیشه می‌تواند وارد شود و تنظیم را تغییر یا لغو کند.</div>
+      </div>
       <div class="card" id="ntcFormCard">
         <div class="lbl" id="ntcFormT" style="margin-bottom:8px">📢 اطلاعیه‌ی تازه</div>
+        <div class="field" id="ntcTplBox"><label for="ntcSite">🔁 قالب آماده: بسته شدن برنامه و انتقال به سایت جدید</label><input id="ntcSite" type="text" inputmode="url" autocomplete="off" placeholder="نشانی سایت جدید، مثلاً https://example.ir" style="direction:ltr;text-align:left"><button id="ntcTpl" class="btn" type="button" style="margin-top:6px">درج متن آماده در اطلاعیه</button><div class="now-sub" style="margin-top:4px">متن آماده با اهمیت «فوری» در کادر پایین قرار می‌گیرد و پیش از انتشار قابل ویرایش است. نشانی سایت در صفحه‌ی ورود به‌صورت لینک قابل لمس نمایش داده می‌شود.</div></div>
         <div class="field"><label>اهمیت اطلاعیه</label><div class="ntc-lvs" id="ntcLvs" role="radiogroup" aria-label="اهمیت اطلاعیه"></div></div>
         <div class="field"><label for="ntcT">عنوان (اختیاری)</label><input id="ntcT" type="text" maxlength="120" autocomplete="off" placeholder="مثلاً: تعطیلی مدرسه در روز شنبه"></div>
         <div class="field"><label for="ntcB">متن اطلاعیه</label><textarea id="ntcB" rows="5" maxlength="1500" placeholder="متن اطلاعیه را اینجا بنویسید…"></textarea><div class="now-sub" id="ntcCnt" style="margin-top:4px"></div></div>
@@ -3640,6 +3653,12 @@ function ntcZoom(src, alt) {
   const off = () => { o.remove(); document.removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') off(); };
   o.addEventListener('click', off); document.addEventListener('keydown', esc); o.append(g, x); document.body.append(o);
 }
+function ntcLinkify(box, text) {          // نشانی‌های http/https داخل متن اطلاعیه لینک قابل لمس می‌شوند (بدون innerHTML)
+  String(text).split(/(https?:\/\/[^\s<>"'،؛]+)/i).forEach((p, i) => {
+    if (i % 2 === 0) { if (p) box.append(document.createTextNode(p)); return; }
+    const a = el('a', 'ntc-a', p); a.href = p; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.cssText = 'direction:ltr;unicode-bidi:isolate;word-break:break-all;font-weight:800;text-decoration:underline;color:inherit'; box.append(a);
+  });
+}
 function ntcCard(n, src, idx, noAnim) {      // کارت اطلاعیه؛ هم در صفحه‌ی ورود و هم در پیش‌نمایش مدیر
   const lv = ntcLv(n.lv), M = NTC_LV[lv], c = el('article', 'ntc-card' + (noAnim ? ' nm' : ''));
   c.dataset.lv = lv; c.style.setProperty('--i', idx || 0);
@@ -3650,7 +3669,7 @@ function ntcCard(n, src, idx, noAnim) {      // کارت اطلاعیه؛ هم �
   top.append(el('span', 'ntc-badge', M.i + ' ' + M.t)); if (n.d) top.append(el('span', 'ntc-date', fa(n.d)));
   b.append(top);
   if (n.t) b.append(el('h3', 'ntc-t', n.t));
-  if (n.b) b.append(el('div', 'ntc-x', n.b));
+  if (n.b) { const bx = el('div', 'ntc-x'); ntcLinkify(bx, n.b); b.append(bx); }
   if (n.x) b.append(el('div', 'ntc-foot', '⏳ تا ' + fa(n.x)));
   c.append(b); return c;
 }
@@ -3661,6 +3680,13 @@ function ntcGateRender() {
   const h = el('div', 'g-ntc-h'); h.append(el('span', '', '📢 اطلاعیه‌های مدرسه')); box.append(h);
   l.forEach((n, i) => { const im = NTC_IMG[n.id] || lsGet('sia_ntci_' + n.id, null), seen = !!NTC_SEEN[n.id]; NTC_SEEN[n.id] = 1;
     box.append(ntcCard(n, n.iv && im && im.d ? im.d : '', i, seen)); });
+}
+let CLO = lsGet('sia_clo_v1', null) || {};
+const cloClosed = () => !!(CLO && CLO.on && CLO.d && ntcToday() && ntcToday() >= CLO.d);
+function cloFill(c) {
+  CLO = c || {}; lsSet('sia_clo_v1', CLO); const o = $('#cloOn'); if (!o) return;
+  o.checked = !!CLO.on; $('#cloD').value = CLO.d ? fa(CLO.d) : ''; $('#cloU').value = CLO.u || ''; $('#cloM').value = CLO.m || '';
+  $('#cloSt').textContent = !CLO.on ? 'وضعیت: غیرفعال' : cloClosed() ? '⛔ وضعیت: برنامه برای غیرمدیران بسته است.' : '⏳ وضعیت: فعال؛ ورود از ' + fa(CLO.d) + ' بسته می‌شود.';
 }
 async function ntcSync(list) {        // فهرست عمومی از roster؛ تصویر هر اطلاعیه فقط وقتی نسخه‌اش عوض شده دوباره گرفته می‌شود
   if (!Array.isArray(list)) return;
@@ -3733,7 +3759,7 @@ function ntcListPaint() {
 }
 async function ntcOpen() {
   if (!NTC_ED) ntcForm(null);
-  const r = await suSend({ action:'ntcList' }); if (!r) return; NTC_ML = r.list || []; NTC_MAX = r.max || 8; ntcListPaint();
+  const r = await suSend({ action:'ntcList' }); if (!r) return; NTC_ML = r.list || []; NTC_MAX = r.max || 8; cloFill(r.clo); ntcListPaint();
 }
 $('#ntcB').addEventListener('input', () => { ntcCount(); ntcPrev(); });
 $('#ntcT').addEventListener('input', ntcPrev); $('#ntcX').addEventListener('input', ntcPrev);
@@ -3747,6 +3773,22 @@ $('#ntcF').addEventListener('change', async e => {
 });
 $('#ntcImgDel').addEventListener('click', () => { NTC_NEW = ''; NTC_CUR = ''; $('#ntcF').value = ''; ntcPv(''); });
 $('#ntcCancel').addEventListener('click', () => ntcForm(null));
+$('#cloSave').addEventListener('click', async () => {
+  let u = $('#cloU').value.trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const on = $('#cloOn').checked, d = en($('#cloD').value.trim()).replace(/[-.]/g, '/');
+  if (on && !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(d)) return toast('تاریخ بسته شدن را مثل ۱۴۰۵/۰۹/۱۵ بنویسید.');
+  const go = async () => { const r = await suSend({ action:'setClosure', on:on, d:d, u:u, m:$('#cloM').value.trim() }, $('#cloSave')); if (!r) return; cloFill(r.clo); toast(on ? 'بسته شدن برنامه ذخیره شد ✓' : 'بسته شدن برنامه لغو شد ✓'); };
+  if (on) showModal({ icon:'warn', title:'بستن ورود', msg:'از تاریخ ' + fa(d) + ' فقط مدیر می‌تواند وارد شود و دانش‌آموزان، دبیران و مشاور پیام انتقال را می‌بینند. ذخیره شود؟', buttons:[{ text:'ذخیره', primary:true, onClick:go }, { text:'انصراف' }] }); else go();
+});
+$('#ntcTpl').addEventListener('click', () => {      // قالب آماده‌ی «بسته شدن برنامه و انتقال به سایت جدید»
+  let u = $('#ntcSite').value.trim();
+  if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+  if (u && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(u)) return toast('نشانی سایت جدید معتبر نیست.');
+  NTC_SEL = 'urgent'; ntcLvPaint();
+  $('#ntcT').value = 'اطلاعیه‌ی بسته شدن برنامه و انتقال به سایت جدید';
+  $('#ntcB').value = 'این برنامه به‌زودی بسته می‌شود و خدمات آن به سایت جدید منتقل شده است. لطفاً از این پس برای ورود از نشانی زیر استفاده کنید:' + (u ? '\n' + u : '\n(نشانی سایت جدید به‌زودی اعلام می‌شود)') + '\nاز همراهی شما سپاسگزاریم.';
+  ntcCount(); ntcPrev(); toast('متن آماده درج شد؛ پس از بازبینی «انتشار اطلاعیه» را بزنید.');
+});
 $('#ntcSave').addEventListener('click', async () => {
   const t = $('#ntcT').value.trim(), b = $('#ntcB').value.trim(), hasImg = NTC_NEW ? true : (NTC_NEW === undefined && !!NTC_CUR);
   if (!t && !b && !hasImg) return toast('عنوان، متن یا تصویر اطلاعیه را وارد کنید.');
@@ -4419,8 +4461,11 @@ async function send(payload) {
   clearTimeout(tm);
   let j; try { j = await res.json(); }
   catch (e) { return { status:'error', message:'پاسخ نامعتبر از سرور. آدرس Web App و دسترسی «Anyone» را بررسی کنید.' }; }
-  authCheck(payload, j); return j;
+  authCheck(payload, j);
+  if (j && j.closed && !closedShown) { closedShown = true; try { sessionStorage.removeItem('sia_sess'); } catch (e) {} showModal({ icon:'warn', title:'برنامه بسته شده است', msg:j.message || '', buttons:[{ text:'متوجه شدم', primary:true, onClick:() => location.reload() }] }); }
+  return j;
 }
+let closedShown = false;
 /* رمز همین نشست رد شد (مثلاً در دستگاه دیگری عوض شده): خروج فوری، تا درخواست‌های خودکار پنل، حساب را قفل نکنند */
 let KICK_T = 0;
 function authCheck(q, r) {
@@ -4589,6 +4634,7 @@ function applyRoster(r) {
   if (r.school) setSchoolName(r.school);                       // نام مدرسه از «راه‌اندازی مدرسه»
   if (r.mockInst) setInst(r.mockInst);                          // فهرست مؤسسه‌های آزمون آزمایشی
   if (r.img) imgSync(r.img);                                     // لوگو و سربرگ بارگذاری‌شده توسط مدیر
+  if (r.clo) { const was = cloClosed(); CLO = r.clo; lsSet('sia_clo_v1', CLO); if (cloClosed() !== was) gateMode(); }
   if (Array.isArray(r.ntc)) ntcSync(r.ntc);                      // اطلاعیه‌های صفحه‌ی ورود (نسخه‌ی ۱٫۳۸)
   if (Array.isArray(r.groups) && JSON.stringify(r.groups) !== JSON.stringify(TILE_GROUPS)) { TILE_GROUPS = r.groups; lsSet('sia_tilegroups_v1', r.groups); if (LAUNCH_ON && !TEDIT) renderTiles(); }
   if (Array.isArray(r.tiles) && JSON.stringify(r.tiles) !== JSON.stringify(TILES_ORD)) { TILES_ORD = r.tiles; lsSet('sia_tiles_v1', r.tiles); if (LAUNCH_ON && !TEDIT) renderTiles(); }
@@ -5167,7 +5213,8 @@ function gateMode() {
   if (GFIRST) { GFIRST = null; $('#gP').hidden = true; $('#gP1').value = $('#gP2').value = ''; $('#gGo').textContent = 'ورود'; }   // خروج از مرحله‌ی ساخت رمز
   gateStuHint();
   const rb = $('#gRole'); rb.textContent = '';
-  [['s', 'دانش‌آموز'], ['t', 'دبیر'], ['c', 'مشاور'], ['m', 'مدیر']].forEach(q => { const b = el('button', 'chip' + (GM === q[0] ? ' on' : ''), q[1]); b.type = 'button'; if (typeof ICP !== 'undefined' && ICP) { const gi = el('span', 'g-ic'); gi.innerHTML = icoSvg(G_IC[q[1]] || 'user', 2); b.prepend(gi); } b.addEventListener('click', () => { GM = q[0]; $('#gErr').hidden = true; gateMode(); }); rb.append(b); });
+  if (cloClosed()) GM = 'm';             // پس از تاریخ بسته شدن فقط ورود مدیر
+  [['s', 'دانش‌آموز'], ['t', 'دبیر'], ['c', 'مشاور'], ['m', 'مدیر']].filter(q => !cloClosed() || q[0] === 'm').forEach(q => { const b = el('button', 'chip' + (GM === q[0] ? ' on' : ''), q[1]); b.type = 'button'; if (typeof ICP !== 'undefined' && ICP) { const gi = el('span', 'g-ic'); gi.innerHTML = icoSvg(G_IC[q[1]] || 'user', 2); b.prepend(gi); } b.addEventListener('click', () => { GM = q[0]; $('#gErr').hidden = true; gateMode(); }); rb.append(b); });
   $('#gS').hidden = GM !== 's'; $('#gT').hidden = GM === 's'; $('#gTeacher').closest('.field').hidden = GM === 'm' || GM === 'c'; document.querySelector('label[for="gPin"]').textContent = GM === 'm' ? 'رمز مدیر' : GM === 'c' ? 'رمز مشاور' + (COUNSELOR_NAME ? ' (' + COUNSELOR_NAME + ')' : '') : 'کد ورود';
 }
 function applyRole() {
